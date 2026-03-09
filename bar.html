@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modo Bar — Bartender's Meet</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A84C; --gold-lt: #E8C96A;
+      --black: #0A0A0A; --dark: #141414; --card: #1C1C1C;
+      --border: #2E2E2E; --white: #F5F5F5; --muted: #888;
+      --radius: 8px;
+    }
+    body { background: var(--black); color: var(--white); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    nav {
+      background: var(--dark); border-bottom: 1px solid var(--gold);
+      padding: 0 24px; display: flex; align-items: center;
+      justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 10;
+    }
+    .nav-brand { font-size: 16px; font-weight: 700; white-space: nowrap; margin-right: 12px; }
+    .nav-brand span { color: var(--gold); }
+    .nav-links { display: flex; gap: 8px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 12px;
+      letter-spacing: 1px; padding: 6px 12px; border-radius: 6px;
+      border: 1px solid transparent; transition: all 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold); border-color: var(--gold); }
+    .btn-logout {
+      background: none; border: 1px solid #333; color: var(--muted);
+      padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;
+      letter-spacing: 1px; transition: all 0.2s; margin-left: 12px;
+    }
+    .btn-logout:hover { border-color: #E05555; color: #E05555; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 28px 16px; }
+
+    .toolbar { margin-bottom: 24px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .toolbar input {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--white); padding: 10px 14px; font-size: 14px; outline: none;
+      flex: 1; min-width: 200px; font-family: inherit; transition: border-color 0.2s;
+    }
+    .toolbar input:focus { border-color: var(--gold); }
+    .badge-mode {
+      background: rgba(201,168,76,0.1); border: 1px solid var(--gold);
+      color: var(--gold); padding: 6px 14px; border-radius: 20px;
+      font-size: 11px; letter-spacing: 2px; text-transform: uppercase; white-space: nowrap;
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--gold); }
+
+    .card-head {
+      background: var(--dark); border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+    }
+    .card-head .drink { font-size: 18px; font-weight: 700; color: var(--gold); }
+    .card-head .competidor { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .card-body { padding: 16px 20px; }
+
+    .section-lbl {
+      font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px; margin-top: 14px;
+    }
+    .section-lbl:first-child { margin-top: 0; }
+
+    .ing-list { list-style: none; }
+    .ing-list li {
+      display: flex; align-items: baseline; gap: 8px;
+      padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+    }
+    .ing-list li:last-child { border-bottom: none; }
+    .ing-ml { color: var(--gold); font-weight: 700; font-size: 13px; min-width: 50px; }
+
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.25);
+      color: var(--gold); padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    }
+
+    .preparo-text {
+      font-size: 13px; line-height: 1.7; color: #ccc;
+      white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word;
+      max-height: 120px; overflow-y: auto; overflow-x: hidden;
+    }
+
+    .empty { text-align: center; padding: 64px; color: var(--muted); font-size: 14px; }
+    .loading { text-align: center; padding: 64px; color: var(--muted); }
+
+    /* CARD CLICÁVEL */
+    .card { cursor: pointer; }
+
+    /* MODAL FOCO */
+    #bar-modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.88); z-index: 200;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    #bar-modal-overlay.show { display: flex; }
+
+    .bar-modal {
+      background: var(--card); border: 1px solid var(--gold);
+      border-radius: 14px; width: 100%; max-width: 620px;
+      max-height: 90vh; overflow-y: auto;
+      animation: popIn 0.22s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .bar-modal-head {
+      background: var(--dark); border-bottom: 1px solid var(--gold);
+      padding: 22px 28px; position: sticky; top: 0;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    }
+    .bar-modal-head .drink { font-size: 24px; font-weight: 700; color: var(--gold); }
+    .bar-modal-head .competidor { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .btn-close-modal {
+      background: none; border: 1px solid #333; color: var(--muted);
+      width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+      font-size: 18px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: border-color 0.2s, color 0.2s;
+    }
+    .btn-close-modal:hover { border-color: var(--gold); color: var(--gold); }
+
+    .bar-modal-body { padding: 24px 28px; }
+
+    .modal-section-lbl {
+      font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-block { margin-bottom: 24px; }
+    .modal-block:last-child { margin-bottom: 0; }
+
+    /* Preparo formatado como passos */
+    .preparo-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .preparo-steps li {
+      display: flex; gap: 14px; align-items: flex-start;
+      font-size: 14px; line-height: 1.7; color: #ddd; min-width: 0;
+    }
+    .preparo-steps li > span:last-child {
+      overflow-wrap: break-word; word-break: break-word; min-width: 0; flex: 1;
+    }
+    .step-num {
+      background: rgba(201,168,76,0.12); border: 1px solid rgba(201,168,76,0.35);
+      color: var(--gold); font-weight: 700; font-size: 11px;
+      min-width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Bartender's <span>Meet</span></div>
+  <div class="nav-links">
+    <a href="bar.html" class="active">Bar</a>
+  </div>
+  <button class="btn-logout" id="btnLogout">Sair</button>
+</nav>
+
+<div class="container">
+  <div class="toolbar">
+    <span class="badge-mode">Modo Execução</span>
+    <input type="text" id="searchInput" placeholder="Buscar drink ou competidor..." />
+  </div>
+  <div class="grid" id="grid">
+    <div class="loading">Carregando fichas...</div>
+  </div>
+</div>
+
+<!-- MODAL FOCO -->
+<div id="bar-modal-overlay">
+  <div class="bar-modal">
+    <div class="bar-modal-head">
+      <div>
+        <div class="drink" id="bm-drink"></div>
+        <div class="competidor" id="bm-competidor"></div>
+      </div>
+      <button class="btn-close-modal" id="bmClose">✕</button>
+    </div>
+    <div class="bar-modal-body">
+      <div class="modal-block">
+        <div class="modal-section-lbl">Ingredientes</div>
+        <ul class="ing-list" id="bm-ingredientes"></ul>
+      </div>
+      <div class="modal-block">
+        <div class="modal-section-lbl">Execução</div>
+        <div class="meta" id="bm-meta"></div>
+      </div>
+      <div class="modal-block">
+        <div class="modal-section-lbl">Modo de Preparo</div>
+        <ol class="preparo-steps" id="bm-preparo"></ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/bar.js"></script>
+</body>
+</html>

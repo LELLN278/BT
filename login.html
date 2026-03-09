@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bartender's Meet — Acesso Restrito</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A84C; --gold-lt: #E8C96A;
+      --black: #0A0A0A; --dark: #141414; --card: #1C1C1C;
+      --border: #2E2E2E; --white: #F5F5F5; --muted: #888;
+      --danger: #E05555; --radius: 8px;
+    }
+    body {
+      background: var(--black); color: var(--white);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .badge {
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--gold); border: 1px solid var(--gold);
+      padding: 3px 12px; border-radius: 20px; margin-bottom: 16px;
+      display: inline-block;
+    }
+    h1 { font-size: 26px; font-weight: 700; margin-bottom: 6px; }
+    h1 span { color: var(--gold); }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 36px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 36px 32px; width: 100%; max-width: 400px;
+    }
+    label {
+      display: block; font-size: 11px; font-weight: 600;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px;
+    }
+    input {
+      width: 100%; background: var(--black); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--white); font-size: 15px;
+      padding: 12px 14px; outline: none; font-family: inherit;
+      transition: border-color 0.2s; margin-bottom: 18px;
+    }
+    input:focus { border-color: var(--gold); }
+    .btn {
+      width: 100%; background: var(--gold); color: var(--black);
+      border: none; border-radius: var(--radius); padding: 14px;
+      font-size: 14px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; cursor: pointer; transition: background 0.2s;
+    }
+    .btn:hover { background: var(--gold-lt); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .error {
+      background: rgba(224,85,85,0.1); border: 1px solid var(--danger);
+      color: var(--danger); border-radius: var(--radius);
+      padding: 10px 14px; font-size: 13px; margin-bottom: 16px; display: none;
+    }
+    .error.show { display: block; }
+    .back {
+      margin-top: 24px; font-size: 12px; color: var(--muted);
+      text-decoration: none; letter-spacing: 1px;
+    }
+    .back:hover { color: var(--gold); }
+  </style>
+</head>
+<body>
+  <div style="text-align:center;">
+    <div class="badge">Acesso Restrito</div>
+    <h1>Bartender's <span>Meet</span></h1>
+    <p class="sub">Área exclusiva da organização</p>
+  </div>
+
+  <div class="card">
+    <div class="error" id="errMsg"></div>
+    <div>
+      <label>E-mail</label>
+      <input type="email" id="email" placeholder="seu@email.com" />
+    </div>
+    <div>
+      <label>Senha</label>
+      <input type="password" id="senha" placeholder="••••••••" />
+    </div>
+    <button class="btn" id="btnLogin">Entrar</button>
+  </div>
+
+  <a href="index.html" class="back">← Voltar ao formulário</a>
+
+  <script src="js/config.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>

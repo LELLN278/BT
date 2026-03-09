@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jurados — Bartender's Meet</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A84C; --gold-lt: #E8C96A;
+      --black: #0A0A0A; --dark: #141414; --card: #1C1C1C;
+      --border: #2E2E2E; --white: #F5F5F5; --muted: #888;
+      --radius: 8px;
+    }
+    body { background: var(--black); color: var(--white); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    nav {
+      background: var(--dark); border-bottom: 1px solid var(--gold);
+      padding: 0 24px; display: flex; align-items: center;
+      justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 10;
+    }
+    .nav-brand { font-size: 16px; font-weight: 700; white-space: nowrap; margin-right: 12px; }
+    .nav-brand span { color: var(--gold); }
+    .badge-mode {
+      background: rgba(201,168,76,0.1); border: 1px solid var(--gold);
+      color: var(--gold); padding: 5px 14px; border-radius: 20px;
+      font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    }
+    .btn-logout {
+      background: none; border: 1px solid #333; color: var(--muted);
+      padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;
+      letter-spacing: 1px; transition: all 0.2s; margin-left: 12px;
+    }
+    .btn-logout:hover { border-color: #E05555; color: #E05555; }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 28px 16px; }
+
+    .toolbar { margin-bottom: 24px; display: flex; gap: 10px; align-items: center; }
+    .toolbar input {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--white); padding: 10px 14px; font-size: 14px; outline: none;
+      flex: 1; font-family: inherit; transition: border-color 0.2s;
+    }
+    .toolbar input:focus { border-color: var(--gold); }
+
+    .ficha-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; margin-bottom: 20px; overflow: hidden;
+    }
+
+    .ficha-head {
+      background: var(--dark); border-bottom: 1px solid var(--gold);
+      padding: 20px 28px; display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+    }
+    .ficha-head .drink { font-size: 22px; font-weight: 700; color: var(--gold); }
+    .ficha-head .competidor { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .ficha-num {
+      font-size: 28px; font-weight: 700; color: rgba(201,168,76,0.2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ficha-body { padding: 24px 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 600px) { .ficha-body { grid-template-columns: 1fr; } }
+
+    .section { }
+    .section-lbl {
+      font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 10px; padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ing-list { list-style: none; }
+    .ing-list li {
+      display: flex; gap: 10px; align-items: baseline;
+      padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+      font-size: 14px;
+    }
+    .ing-list li:last-child { border-bottom: none; }
+    .ing-ml { color: var(--gold); font-weight: 700; font-size: 13px; min-width: 52px; }
+
+    .info-row { display: flex; flex-direction: column; gap: 10px; }
+    .info-item { }
+    .info-item .lbl { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .info-item .val { font-size: 14px; }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.25);
+      color: var(--gold); padding: 3px 10px; border-radius: 20px; font-size: 11px;
+    }
+
+    .preparo-full {
+      grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: 20px;
+    }
+    .preparo-text { font-size: 14px; line-height: 1.8; color: #ccc; white-space: pre-wrap; }
+
+    .empty { text-align: center; padding: 64px; color: var(--muted); font-size: 14px; }
+    .loading { text-align: center; padding: 64px; color: var(--muted); }
+
+    .readonly-notice {
+      text-align: center; font-size: 11px; color: var(--muted);
+      letter-spacing: 1px; margin-bottom: 20px; opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Bartender's <span>Meet</span></div>
+  <div class="badge-mode">Painel dos Jurados</div>
+  <button class="btn-logout" id="btnLogout">Sair</button>
+</nav>
+
+<div class="container">
+  <p class="readonly-notice">SOMENTE LEITURA — ACESSO RESTRITO AOS JURADOS</p>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Buscar competidor ou drink..." />
+  </div>
+
+  <div id="lista">
+    <div class="loading">Carregando fichas...</div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/jurados.js"></script>
+</body>
+</html>
