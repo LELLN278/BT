@@ -79,6 +79,7 @@ document.getElementById('searchInput').addEventListener('input', function () {
 function openModal(id) {
   currentFicha = allFichas.find(f => f.id === id);
   if (!currentFicha) return;
+  document.getElementById('hist-overlay').classList.remove('show');
   const f = currentFicha;
 
   document.getElementById('modalDrink').textContent = f.drink;
