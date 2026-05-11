@@ -407,6 +407,42 @@
 
     .btn-outline:hover { background: rgba(201,168,76,0.1); }
 
+    /* ===== BANNER VOTAÇÃO ===== */
+    #votacao-banner {
+      display: none;
+      background: rgba(201,168,76,0.08);
+      border-bottom: 1px solid rgba(201,168,76,0.35);
+      padding: 14px 20px;
+      text-align: center;
+    }
+
+    #votacao-banner a {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transition: color 0.2s;
+    }
+
+    #votacao-banner a:hover { color: var(--gold-lt); }
+
+    #votacao-banner .pulse {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #4CAF50;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.5; transform: scale(1.4); }
+    }
+
     /* ===== RESPONSIVE ===== */
     @media (max-width: 480px) {
       .card { padding: 20px 16px; }
@@ -422,6 +458,14 @@
   <h1>Bartender's <span>Meet</span></h1>
   <p>Ficha Técnica Digital</p>
 </header>
+
+<!-- BANNER VOTAÇÃO (aparece quando votação está ativa) -->
+<div id="votacao-banner">
+  <a href="votacao.html">
+    <span class="pulse"></span>
+    VOTAÇÃO ABERTA — Clique aqui para votar no melhor drink!
+  </a>
+</div>
 
 <!-- FORM -->
 <div class="container">
@@ -559,6 +603,12 @@
 <script src="js/config.js"></script>
 <script src="js/pdf.js"></script>
 <script src="js/index.js"></script>
+<script>
+  (async () => {
+    const { data } = await db.from('votacao_config').select('ativo').eq('id', 1).single();
+    if (data?.ativo) document.getElementById('votacao-banner').style.display = 'block';
+  })();
+</script>
 
 <!-- Rodapé acesso restrito -->
 <div style="text-align:center;padding:32px 0 16px;font-size:12px;">

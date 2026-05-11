@@ -40,7 +40,7 @@
     .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
 
     /* LAYOUT */
-    .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 28px; }
 
     /* STATS */
     .stats { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
@@ -166,6 +166,80 @@
     .btn-danger:hover { background: rgba(224,85,85,0.12); }
     .btn-action.danger { border-color: rgba(224,85,85,0.4); color: var(--danger); }
     .btn-action.danger:hover { border-color: var(--danger); background: rgba(224,85,85,0.08); }
+
+    /* VOTAÇÃO */
+    .section-divider { border: none; border-top: 1px solid var(--border); margin: 44px 0; }
+
+    .section-title {
+      font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 6px;
+    }
+
+    .voting-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px; margin-bottom: 28px;
+    }
+
+    .voting-status { font-size: 13px; margin-top: 2px; }
+    .status-active   { color: #4CAF50; }
+    .status-paused   { color: #E8A93A; }
+    .status-inactive { color: var(--muted); }
+
+    .btn-gold-solid {
+      background: var(--gold); color: var(--black); border: none;
+      padding: 12px 28px; border-radius: var(--radius); cursor: pointer;
+      font-size: 13px; font-weight: 700; letter-spacing: 1px;
+      transition: background 0.2s; white-space: nowrap;
+    }
+    .btn-gold-solid:hover { background: var(--gold-lt); }
+    .btn-gold-solid:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-danger-solid {
+      background: var(--danger); color: var(--white); border: none;
+      padding: 12px 28px; border-radius: var(--radius); cursor: pointer;
+      font-size: 13px; font-weight: 700; letter-spacing: 1px;
+      transition: background 0.2s; white-space: nowrap;
+    }
+    .btn-danger-solid:hover { background: #c04040; }
+    .btn-danger-solid:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* RANKING */
+    .ranking-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; margin-bottom: 24px;
+    }
+
+    .ranking-title {
+      font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 20px;
+    }
+
+    .rank-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .rank-row:last-child { border-bottom: none; }
+
+    .rank-pos { font-size: 17px; min-width: 30px; text-align: center; }
+
+    .rank-drink { font-weight: 600; color: var(--gold); min-width: 130px; font-size: 14px; }
+
+    .rank-bar-wrap {
+      flex: 1; background: var(--border);
+      border-radius: 4px; height: 8px; overflow: hidden;
+    }
+
+    .rank-bar {
+      height: 100%; background: var(--gold);
+      border-radius: 4px; transition: width 0.6s ease;
+    }
+
+    .rank-count { font-size: 12px; color: var(--muted); min-width: 110px; text-align: right; }
+
+    /* STARS */
+    .stars-gold { color: var(--gold); letter-spacing: 1px; }
+
+    .vote-toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -174,6 +248,7 @@
   <div class="nav-brand">Bartender's <span>Meet</span></div>
   <div class="nav-links">
     <a href="admin.html" class="active">Admin</a>
+    <a href="resultados.html">Resultados</a>
     <a href="bar.html">Bar</a>
     <a href="jurados.html">Jurados</a>
   </div>
@@ -189,6 +264,10 @@
     <div class="stat-card">
       <div class="num" id="totalCompetidores">—</div>
       <div class="lbl">Competidores</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="totalVotosNav">—</div>
+      <div class="lbl">Votos Públicos</div>
     </div>
   </div>
 
@@ -217,6 +296,51 @@
       </thead>
       <tbody id="fichasBody">
         <tr><td colspan="8" class="loading">Carregando fichas...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===== SEÇÃO VOTAÇÃO ===== -->
+  <hr class="section-divider" />
+
+  <div class="voting-header">
+    <div>
+      <div class="section-title">Votação Pública</div>
+      <div id="votingStatus" class="voting-status status-inactive">Nenhuma votação ativa</div>
+      <div id="sessaoNome" style="font-size:13px;color:var(--gold);margin-top:3px;font-weight:600;min-height:18px"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <a href="resultados.html" class="btn-sm" style="text-decoration:none">Ver Resultados →</a>
+      <div id="votingControls" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
+    </div>
+  </div>
+
+  <div class="stats" style="margin-bottom:28px">
+    <div class="stat-card">
+      <div class="num" id="totalVotos">—</div>
+      <div class="lbl">Votos na Sessão</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="avgNota">—</div>
+      <div class="lbl">Nota Média do Evento</div>
+    </div>
+  </div>
+
+  <div style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Histórico de Sessões</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Sessão</th>
+          <th>Status</th>
+          <th>Iniciada em</th>
+          <th>Encerrada em</th>
+          <th>Votos</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="sessoesList">
+        <tr><td colspan="6" class="loading">Carregando sessões...</td></tr>
       </tbody>
     </table>
   </div>

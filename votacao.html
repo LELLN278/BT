@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Avaliação Pública — Bartender's Meet</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold:    #C9A84C;
+      --gold-lt: #E8C96A;
+      --black:   #0A0A0A;
+      --dark:    #141414;
+      --card:    #1C1C1C;
+      --border:  #2E2E2E;
+      --white:   #F5F5F5;
+      --muted:   #888;
+      --danger:  #E05555;
+      --radius:  8px;
+    }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 0 0 80px;
+    }
+
+    header {
+      background: var(--dark);
+      border-bottom: 1px solid var(--gold);
+      padding: 28px 20px 22px;
+      text-align: center;
+    }
+
+    header .badge {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      padding: 3px 12px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+    }
+
+    header h1 { font-size: clamp(22px, 5vw, 34px); font-weight: 700; letter-spacing: 1px; }
+    header h1 span { color: var(--gold); }
+    header p { margin-top: 6px; font-size: 13px; color: var(--muted); letter-spacing: 0.5px; }
+
+    .container { max-width: 600px; margin: 0 auto; padding: 32px 16px 0; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field { margin-bottom: 18px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .field-label .req { color: var(--gold); margin-left: 3px; }
+
+    input[type="email"], textarea {
+      width: 100%;
+      background: var(--black);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--white);
+      font-size: 15px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: inherit;
+    }
+
+    input[type="email"]:focus, textarea:focus { border-color: var(--gold); }
+    input[type="email"].error, textarea.error { border-color: var(--danger); }
+
+    textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    .opt-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--black);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: border-color 0.2s, background 0.2s;
+      user-select: none;
+    }
+
+    .opt-label:hover { border-color: var(--gold); }
+    .opt-label input { display: none; }
+
+    .opt-label .dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      flex-shrink: 0;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .opt-label input:checked ~ .dot { border-color: var(--gold); background: var(--gold); }
+    .opt-label input:checked ~ span { color: var(--white); }
+    .opt-label.selected { border-color: var(--gold); background: rgba(201,168,76,0.07); }
+
+    /* Nota 1-5 */
+    .nota-grid { display: flex; gap: 8px; }
+
+    .nota-label {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: var(--black);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 8px 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      user-select: none;
+    }
+
+    .nota-label:hover { border-color: var(--gold); }
+    .nota-label input { display: none; }
+
+    .nota-num {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--muted);
+      transition: color 0.2s;
+      line-height: 1;
+    }
+
+    .nota-desc {
+      font-size: 10px;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .nota-label input:checked ~ .nota-num { color: var(--gold); }
+    .nota-label.selected { border-color: var(--gold); background: rgba(201,168,76,0.07); }
+    .nota-label.selected .nota-desc { color: var(--gold-lt); }
+
+    /* Erros */
+    .error-msg { font-size: 11px; color: var(--danger); margin-top: 6px; display: none; }
+    .error-msg.visible { display: block; }
+
+    /* Botão */
+    .btn-submit {
+      width: 100%;
+      background: var(--gold);
+      color: var(--black);
+      border: none;
+      border-radius: var(--radius);
+      padding: 16px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+
+    .btn-submit:hover { background: var(--gold-lt); }
+    .btn-submit:active { transform: scale(0.98); }
+    .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--card);
+      border: 1px solid var(--gold);
+      color: var(--white);
+      padding: 14px 24px;
+      border-radius: 30px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.35s ease;
+      z-index: 999;
+      white-space: nowrap;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Estados */
+    .state-card { text-align: center; padding: 64px 20px; }
+    .state-card .icon { font-size: 56px; margin-bottom: 20px; }
+    .state-card h2 { color: var(--gold); font-size: 24px; margin-bottom: 12px; }
+    .state-card p { color: var(--muted); font-size: 15px; line-height: 1.7; max-width: 380px; margin: 0 auto; }
+
+    .loading-text { text-align: center; padding: 60px; color: var(--muted); font-size: 14px; }
+
+    @media (max-width: 480px) {
+      .card { padding: 20px 16px; }
+      .nota-grid { gap: 4px; }
+      .nota-label { padding: 12px 4px 10px; }
+      .nota-num { font-size: 18px; }
+      .nota-desc { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Avaliação Pública</div>
+  <h1>Bartender's <span>Meet</span></h1>
+  <p>Vote no melhor drink da noite!</p>
+</header>
+
+<div class="container">
+
+  <div id="stateLoading" class="loading-text">Verificando votação...</div>
+
+  <div id="stateClosed" style="display:none">
+    <div class="state-card">
+      <div class="icon">🔒</div>
+      <h2>Votação Encerrada</h2>
+      <p>A votação pública ainda não foi aberta ou já foi encerrada pela organização.<br>Obrigado pelo interesse!</p>
+    </div>
+  </div>
+
+  <div id="stateForm" style="display:none">
+    <form id="voteForm" novalidate>
+
+      <!-- IDENTIFICAÇÃO -->
+      <div class="card">
+        <div class="card-title">01 — Identificação</div>
+
+        <div class="field">
+          <label class="field-label">E-mail <span class="req">*</span></label>
+          <input type="email" id="email" placeholder="seu@email.com" autocomplete="email" />
+          <div class="error-msg" id="err-email">Informe um e-mail válido.</div>
+        </div>
+
+        <div class="field">
+          <label class="field-label">Confirmar E-mail <span class="req">*</span></label>
+          <input type="email" id="emailConfirm" placeholder="seu@email.com" autocomplete="email" />
+          <div class="error-msg" id="err-emailConfirm">Os e-mails não coincidem.</div>
+        </div>
+      </div>
+
+      <!-- DRINK -->
+      <div class="card">
+        <div class="card-title">02 — Melhor Drink da Noite <span style="color:var(--muted);font-weight:400;font-size:10px;">(selecione 1)</span></div>
+        <div class="option-grid" id="drinksGrid">
+          <div style="color:var(--muted);font-size:13px;padding:8px 0;">Carregando drinks...</div>
+        </div>
+        <div class="error-msg" id="err-drink">Selecione um drink.</div>
+      </div>
+
+      <!-- O QUE GOSTOU -->
+      <div class="card">
+        <div class="card-title">03 — O Que Mais Gostou</div>
+        <div class="field">
+          <label class="field-label">Conte-nos o que mais gostou do drink votado <span style="color:var(--muted);font-size:10px;font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+          <textarea id="oQueGostou" placeholder="Sabor, apresentação, criatividade..."></textarea>
+        </div>
+      </div>
+
+      <!-- NOTA -->
+      <div class="card">
+        <div class="card-title">04 — Avaliação do Evento <span style="color:var(--gold)">*</span></div>
+        <label class="field-label" style="margin-bottom:16px;">Qual nota você dá para o projeto Bartender's Meet?</label>
+        <div class="nota-grid">
+          <label class="nota-label">
+            <input type="radio" name="nota" value="1" />
+            <span class="nota-num">1</span>
+            <span class="nota-desc">Ruim</span>
+          </label>
+          <label class="nota-label">
+            <input type="radio" name="nota" value="2" />
+            <span class="nota-num">2</span>
+            <span class="nota-desc">Regular</span>
+          </label>
+          <label class="nota-label">
+            <input type="radio" name="nota" value="3" />
+            <span class="nota-num">3</span>
+            <span class="nota-desc">Bom</span>
+          </label>
+          <label class="nota-label">
+            <input type="radio" name="nota" value="4" />
+            <span class="nota-num">4</span>
+            <span class="nota-desc">Ótimo</span>
+          </label>
+          <label class="nota-label">
+            <input type="radio" name="nota" value="5" />
+            <span class="nota-num">5</span>
+            <span class="nota-desc">Incrível</span>
+          </label>
+        </div>
+        <div class="error-msg" id="err-nota">Selecione uma nota.</div>
+      </div>
+
+      <!-- COMENTÁRIO -->
+      <div class="card">
+        <div class="card-title">05 — Comentário</div>
+        <div class="field">
+          <label class="field-label">Deixe aqui um comentário, sugestão, crítica ou elogio <span style="color:var(--muted);font-size:10px;font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+          <textarea id="comentario" placeholder="Sua opinião é muito importante para nós!"></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="btnVotar">Enviar Voto</button>
+
+    </form>
+  </div>
+
+  <div id="stateSuccess" style="display:none">
+    <div class="state-card">
+      <div class="icon">🍹</div>
+      <h2>Voto Registrado!</h2>
+      <p>Obrigado por participar da avaliação pública do Bartender's Meet. Seu voto foi contabilizado com sucesso!</p>
+    </div>
+  </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/votacao.js"></script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resultados da Votação — Bartender's Meet</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A84C; --gold-lt: #E8C96A;
+      --black: #0A0A0A; --dark: #141414; --card: #1C1C1C;
+      --border: #2E2E2E; --white: #F5F5F5; --muted: #888;
+      --danger: #E05555; --radius: 8px;
+    }
+    body { background: var(--black); color: var(--white); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* NAV */
+    nav {
+      background: var(--dark); border-bottom: 1px solid var(--gold);
+      padding: 0 24px; display: flex; align-items: center;
+      justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 10;
+    }
+    .nav-brand { font-size: 16px; font-weight: 700; white-space: nowrap; margin-right: 12px; }
+    .nav-brand span { color: var(--gold); }
+    .nav-links { display: flex; gap: 8px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 12px;
+      letter-spacing: 1px; padding: 6px 12px; border-radius: 6px;
+      border: 1px solid transparent; transition: all 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--gold); border-color: var(--gold); }
+    .btn-logout {
+      background: none; border: 1px solid #333; color: var(--muted);
+      padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px;
+      letter-spacing: 1px; transition: all 0.2s; margin-left: 12px;
+    }
+    .btn-logout:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* LAYOUT */
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+
+    /* HEADER DA PÁGINA */
+    .page-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px; margin-bottom: 32px;
+    }
+    .page-title-block .page-title {
+      font-size: 22px; font-weight: 700; letter-spacing: 1px;
+    }
+    .page-title-block .page-subtitle {
+      font-size: 12px; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px;
+    }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 1px;
+    }
+    .status-badge.active   { background: rgba(76,175,80,0.12);  border: 1px solid rgba(76,175,80,0.4);  color: #4CAF50; }
+    .status-badge.paused   { background: rgba(232,169,58,0.12); border: 1px solid rgba(232,169,58,0.4); color: #E8A93A; }
+    .status-badge.inactive { background: rgba(136,136,136,0.1); border: 1px solid var(--border);        color: var(--muted); }
+    .status-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    /* STATS */
+    .stats { display: flex; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px 24px; flex: 1; min-width: 140px;
+    }
+    .stat-card .num { font-size: 32px; font-weight: 700; color: var(--gold); }
+    .stat-card .lbl { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+
+    /* TOOLBAR */
+    .toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+    .toolbar input {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--white); padding: 10px 14px; font-size: 14px; outline: none;
+      flex: 1; min-width: 200px; font-family: inherit; transition: border-color 0.2s;
+    }
+    .toolbar input:focus { border-color: var(--gold); }
+    .btn-sm {
+      background: transparent; border: 1px solid var(--gold); color: var(--gold);
+      padding: 10px 16px; border-radius: var(--radius); cursor: pointer;
+      font-size: 12px; font-weight: 600; letter-spacing: 1px;
+      white-space: nowrap; transition: background 0.2s;
+    }
+    .btn-sm:hover { background: rgba(201,168,76,0.1); }
+
+    /* RANKING */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px; margin-bottom: 24px;
+    }
+    .card-title {
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 20px; padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rank-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .rank-row:last-child { border-bottom: none; }
+
+    .rank-pos { font-size: 20px; min-width: 32px; text-align: center; }
+    .rank-drink { font-weight: 600; color: var(--gold); min-width: 160px; font-size: 14px; }
+    .rank-bar-wrap { flex: 1; background: var(--border); border-radius: 4px; height: 8px; overflow: hidden; }
+    .rank-bar { height: 100%; background: var(--gold); border-radius: 4px; transition: width 0.6s ease; }
+    .rank-count { font-size: 12px; color: var(--muted); min-width: 120px; text-align: right; }
+
+    /* TABLE */
+    .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--dark); }
+    th {
+      text-align: left; padding: 12px 16px; font-size: 10px;
+      letter-spacing: 2px; text-transform: uppercase; color: var(--gold);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .empty { text-align: center; padding: 48px; color: var(--muted); font-size: 14px; }
+    .loading { text-align: center; padding: 48px; color: var(--muted); }
+
+    .stars-gold { color: var(--gold); letter-spacing: 1px; }
+
+    /* EMPTY STATE */
+    .empty-state { text-align: center; padding: 80px 20px; }
+    .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+    .empty-state h3 { color: var(--muted); font-size: 16px; font-weight: 400; }
+
+    /* SESSION SELECTOR */
+    .session-bar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 18px; margin-bottom: 24px;
+    }
+    .session-bar label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .session-bar select {
+      background: var(--black); border: 1px solid var(--border); border-radius: var(--radius);
+      color: var(--white); padding: 8px 12px; font-size: 14px; font-family: inherit;
+      outline: none; cursor: pointer; flex: 1; min-width: 180px; transition: border-color 0.2s;
+    }
+    .session-bar select:focus { border-color: var(--gold); }
+
+    @media (max-width: 640px) {
+      .rank-drink { min-width: 100px; font-size: 13px; }
+      .rank-count { min-width: 80px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Bartender's <span>Meet</span></div>
+  <div class="nav-links">
+    <a href="admin.html">Admin</a>
+    <a href="resultados.html" class="active">Resultados</a>
+    <a href="bar.html">Bar</a>
+    <a href="jurados.html">Jurados</a>
+  </div>
+  <button class="btn-logout" id="btnLogout">Sair</button>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-title-block">
+      <div class="page-title">Resultados da Votação</div>
+      <div class="page-subtitle">Avaliação pública — Melhor Drink da Noite</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <span id="votingBadge" class="status-badge inactive"><span class="dot"></span>Votação encerrada</span>
+      <button class="btn-sm" id="btnRefresh">↻ Atualizar</button>
+      <button class="btn-sm" id="btnCSV">Exportar CSV</button>
+    </div>
+  </div>
+
+  <!-- SELETOR DE SESSÃO -->
+  <div class="session-bar">
+    <label>Sessão</label>
+    <select id="sessaoSelect">
+      <option value="">Carregando sessões...</option>
+    </select>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="num" id="totalVotos">—</div>
+      <div class="lbl">Votos Registrados</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="avgNota">—</div>
+      <div class="lbl">Nota Média do Evento</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="totalDrinks">—</div>
+      <div class="lbl">Drinks Votados</div>
+    </div>
+  </div>
+
+  <!-- RANKING -->
+  <div class="card">
+    <div class="card-title">Ranking — Melhor Drink da Noite</div>
+    <div id="rankingContainer">
+      <div class="loading">Carregando...</div>
+    </div>
+  </div>
+
+  <!-- TABELA COMPLETA -->
+  <div class="card-title" style="margin-bottom:12px">Todos os Votos</div>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Buscar por e-mail ou drink..." />
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>E-mail</th>
+          <th>Drink Votado</th>
+          <th>Nota</th>
+          <th>O que gostou</th>
+          <th>Comentário</th>
+          <th>Data/Hora</th>
+        </tr>
+      </thead>
+      <tbody id="votosBody">
+        <tr><td colspan="7" class="loading">Carregando votos...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/resultados.js"></script>
+</body>
+</html>
